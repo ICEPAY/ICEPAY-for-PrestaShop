@@ -25,15 +25,43 @@ if (!defined('_PS_VERSION_')) {
 class ConfigService
 {
     public const PAYMENT_METHOD_SETTINGS_KEY = 'ICEPAY_PAYMENT_METHOD_SETTINGS';
+    public const MERCHANT_ID_KEY = 'ICEPAY_MERCHANT_ID';
+    public const MERCHANT_SECRET_KEY = 'ICEPAY_MERCHANT_SECRET';
+
+    private SecretEncryptor $secretEncryptor;
+
+    public function __construct(?SecretEncryptor $secretEncryptor = null)
+    {
+        $this->secretEncryptor = $secretEncryptor ?? new SecretEncryptor();
+    }
 
     public function getMerchantId(): string
     {
-        return \Configuration::get('ICEPAY_MERCHANT_ID');
+        return (string) \Configuration::get(self::MERCHANT_ID_KEY);
     }
 
     public function getMerchantSecret(): string
     {
-        return \Configuration::get('ICEPAY_MERCHANT_SECRET');
+        return $this->secretEncryptor->decrypt((string) \Configuration::get(self::MERCHANT_SECRET_KEY));
+    }
+
+    public function saveMerchantSecret(string $merchantSecret): void
+    {
+        \Configuration::updateValue(self::MERCHANT_SECRET_KEY, $this->secretEncryptor->encrypt($merchantSecret));
+    }
+
+    public function hasEncryptedMerchantSecret(): bool
+    {
+        return $this->secretEncryptor->isEncrypted((string) \Configuration::get(self::MERCHANT_SECRET_KEY));
+    }
+
+    public function encryptStoredMerchantSecret(): void
+    {
+        if ($this->hasEncryptedMerchantSecret()) {
+            return;
+        }
+
+        $this->saveMerchantSecret($this->getMerchantSecret());
     }
 
     public function getPaymentMethodSettings(): array

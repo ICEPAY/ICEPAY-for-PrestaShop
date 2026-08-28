@@ -4,6 +4,11 @@ services:
     arguments:
       - '@serializer'
     public: true
+  icepay.service.secret_encryptor:
+    class: Icepay\Icepay\Service\SecretEncryptor
+    public: false
   icepay.service.configuration:
     class: Icepay\Icepay\Service\ConfigService
+    arguments:
+      - '@icepay.service.secret_encryptor'
     public: true
