@@ -34,7 +34,7 @@ class Icepay extends PaymentModule
     {
         $this->name = 'icepay';
         $this->tab = 'payments_gateways';
-        $this->version = '1.2.0';
+        $this->version = '1.3.0';
         $this->author = 'Channel-support';
         $this->need_instance = 1;
         $this->bootstrap = true;
@@ -192,6 +192,8 @@ class Icepay extends PaymentModule
                         'type' => 'password',
                         'name' => 'ICEPAY_MERCHANT_SECRET',
                         'label' => $this->l('Merchant Secret'),
+                        'autocomplete' => false,
+                        'desc' => $this->l('The stored secret is never shown. Leave empty to keep the current secret.'),
                     ],
                 ],
                 'submit' => [
@@ -220,16 +222,28 @@ class Icepay extends PaymentModule
         $form_values = $this->getConfigFormValues();
 
         foreach (array_keys($form_values) as $key) {
-            if (Tools::getIsset($key)) {
-                $value = Tools::getValue($key);
-
-                if ('ICEPAY_MERCHANT_SECRET' === $key && '' === trim((string) $value)) {
-                    continue;
-                }
-
-                Configuration::updateValue($key, $value);
+            if (!Tools::getIsset($key)) {
+                continue;
             }
+
+            $value = (string) Tools::getValue($key);
+
+            if ('ICEPAY_MERCHANT_SECRET' === $key) {
+                $this->saveMerchantSecret($value);
+                continue;
+            }
+
+            Configuration::updateValue($key, $value);
         }
+    }
+
+    private function saveMerchantSecret(string $value): void
+    {
+        if ('' === trim($value)) {
+            return;
+        }
+
+        $this->get('icepay.service.configuration')->saveMerchantSecret($value);
     }
 
     public function hookActionFrontControllerSetMedia(): void
